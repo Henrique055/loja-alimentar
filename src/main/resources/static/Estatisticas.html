@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <title>Estatísticas</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f4f6f8;
+      padding: 40px;
+      margin: 0;
+      color: #2c3e50;
+    }
+
+    h1 {
+      font-size: 32px;
+      margin-bottom: 30px;
+      text-align: center;
+    }
+
+    h2 {
+      margin-top: 40px;
+      font-size: 24px;
+      color: #34495e;
+      border-bottom: 2px solid #ddd;
+      padding-bottom: 5px;
+    }
+
+    .section {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 30px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 10px 0 0 0;
+    }
+
+    ul li {
+      padding: 8px 12px;
+      border-bottom: 1px solid #eee;
+    }
+
+    ul li:last-child {
+      border-bottom: none;
+    }
+
+    p {
+      margin: 10px 0;
+      font-size: 16px;
+    }
+
+    input {
+      margin: 5px;
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      width: 90px;
+    }
+
+    button {
+      padding: 8px 14px;
+      background: #3498db;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: background 0.3s ease;
+    }
+
+    button:hover {
+      background: #2980b9;
+    }
+
+    span {
+      font-weight: bold;
+      margin-left: 10px;
+      color: #2d3436;
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 20px;
+      }
+
+      input {
+        width: 100px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>📊 Estatísticas</h1>
+
+  <div class="section">
+    <h2>Produtos Mais Vendidos</h2>
+    <ul id="maisVendidos"></ul>
+  </div>
+
+  <div class="section">
+    <h2>Produtos Menos Vendidos</h2>
+    <ul id="menosVendidos"></ul>
+  </div>
+
+  <div class="section">
+    <h2>Melhores Utilizadores</h2>
+    <ul id="melhoresUtilizadores"></ul>
+  </div>
+
+  <div class="section">
+    <h2>Faturamento</h2>
+    <p><strong>Total:</strong> <span id="faturamentoTotal">--</span></p>
+    <p><strong>Hoje:</strong> <span id="faturamentoDia">--</span></p>
+    
+    <p>
+      Mês: <input type="number" id="mes" min="1" max="12" />
+      Ano: <input type="number" id="ano" min="2000" max="2100" />
+      <button onclick="verPorMes()">Ver</button>
+      <span id="faturamentoMes">--</span>
+    </p>
+
+    <p>
+      Ano: <input type="number" id="anoTotal" min="2000" max="2100" />
+      <button onclick="verPorAno()">Ver</button>
+      <span id="faturamentoAno">--</span>
+    </p>
+  </div>
+
+<script>
+  let authHeader = "";
+
+  async function autenticar() {
+    const username = prompt("Nome de utilizador:");
+    const password = prompt("Palavra-passe:");
+    authHeader = 'Basic ' + btoa(username + ':' + password);
+  }
+
+  async function fetchComAuth(url) {
+    const r = await fetch(url, {
+      headers: { 'Authorization': authHeader }
+    });
+
+    if (r.status === 403) {
+      alert("Acesso negado: esta página é apenas para administradores.");
+      throw new Error("Acesso negado");
+    }
+
+    return r;
+  }
+
+  async function carregar() {
+    try {
+      const [mais, menos, clientes, total, dia] = await Promise.all([
+        fetchComAuth('/api/estatisticas/produtos-mais-vendidos').then(r => r.json()),
+        fetchComAuth('/api/estatisticas/produtos-menos-vendidos').then(r => r.json()),
+        fetchComAuth('/api/estatisticas/melhores-clientes').then(r => r.json()),
+        fetchComAuth('/api/estatisticas/faturamento-total').then(r => r.text()),
+        fetchComAuth('/api/estatisticas/faturamento-dia').then(r => r.text()),
+      ]);
+
+      document.getElementById('maisVendidos').innerHTML = mais.map(p => `<li>${p.nome} (${p.totalVendido})</li>`).join("");
+      document.getElementById('menosVendidos').innerHTML = menos.map(p => `<li>${p.nome} (${p.totalVendido})</li>`).join("");
+      document.getElementById('melhoresUtilizadores').innerHTML = clientes.map(c => `<li>${c.username} (${c.totalComprado})</li>`).join("");
+      document.getElementById('faturamentoTotal').innerText = total;
+      document.getElementById('faturamentoDia').innerText = dia;
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  async function verPorMes() {
+    const mes = document.getElementById('mes').value;
+    const ano = document.getElementById('ano').value;
+    if (!mes || !ano) return;
+
+    const r = await fetchComAuth(`/api/estatisticas/faturamento-mes?mes=${mes}&ano=${ano}`);
+    document.getElementById('faturamentoMes').innerText = await r.text();
+  }
+
+  async function verPorAno() {
+    const ano = document.getElementById('anoTotal').value;
+    if (!ano) return;
+
+    const r = await fetchComAuth(`/api/estatisticas/faturamento-ano?ano=${ano}`);
+    document.getElementById('faturamentoAno').innerText = await r.text();
+  }
+
+  autenticar().then(carregar);
+</script>
+</body>
+</html>

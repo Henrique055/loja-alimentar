@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <title>Registo - Loja Alimentar</title>
+  <style>
+    body {
+      font-family: Arial;
+      background: #f4f4f4;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .box {
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+
+    input {
+      margin: 10px;
+      padding: 10px;
+      width: 250px;
+    }
+
+    button {
+      padding: 10px 20px;
+      background: #27ae60;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    a {
+      display: block;
+      margin-top: 15px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+<div class="box">
+  <h2>Criar Conta</h2>
+  <input type="text" id="username" placeholder="Utilizador" /><br>
+  <input type="password" id="password" placeholder="Palavra-passe" /><br>
+  <input type="password" id="confirmar" placeholder="Confirmar palavra-passe" /><br>
+  <button onclick="registrar()">Registrar</button>
+  <a href="login.html">Voltar ao login</a>
+</div>
+
+<script>
+  async function registrar() {
+    const username = document.getElementById('username').value;
+    const password = document.getElementById('password').value;
+    const confirmar = document.getElementById('confirmar').value;
+
+    if (!username || !password || !confirmar) {
+      alert("Preenche todos os campos!");
+      return;
+    }
+
+    if (password !== confirmar) {
+      alert("As palavras-passe não coincidem.");
+      return;
+    }
+
+    try {
+      const response = await fetch('/api/registro', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ username, password })
+      });
+
+      const texto = await response.text();
+      if (response.ok) {
+        alert("Conta criada com sucesso!");
+        window.location.href = "login.html";
+      } else {
+        alert("Erro: " + texto);
+      }
+    } catch (e) {
+      alert("Erro na requisição: " + e.message);
+    }
+  }
+</script>
+
+</body>
+</html>

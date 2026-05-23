@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <title>Painel Admin</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 30px; background: #f5f5f5; }
+    h2 { margin-top: 40px; }
+    input, select, button { margin: 5px; padding: 8px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; background: #fff; }
+    th, td { padding: 10px; border: 1px solid #ccc; }
+    th { background-color: #eee; }
+    .section { background: white; padding: 20px; border-radius: 10px; margin-bottom: 30px; box-shadow: 0 0 10px #ddd; }
+  </style>
+</head>
+<body>
+  <h1>Painel Administrativo 🛠️</h1>
+
+  <div class="section">
+    <h2>📦 Produtos</h2>
+    <input type="text" id="nomeProduto" placeholder="Nome">
+    <input type="text" id="descricaoProduto" placeholder="Descrição">
+    <input type="number" id="precoProduto" placeholder="Preço">
+    <input type="number" id="stockProduto" placeholder="Stock">
+    <select id="categoriaSelect"></select>
+    <button onclick="adicionarProduto()">Adicionar Produto</button>
+
+    <table id="tabelaProdutos">
+      <thead><tr><th>Nome</th><th>Descrição</th><th>Preço</th><th>Stock</th><th>Categoria</th><th>Ações</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>📁 Categorias</h2>
+    <input type="text" id="nomeCategoria" placeholder="Nome da Categoria">
+    <button onclick="adicionarCategoria()">Adicionar Categoria</button>
+
+    <table id="tabelaCategorias">
+      <thead><tr><th>Nome</th><th>Ações</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+<script>
+async function carregarCategorias() {
+  const res = await fetch('/api/categorias');
+  const categorias = await res.json();
+  const select = document.getElementById('categoriaSelect');
+  const tabela = document.querySelector('#tabelaCategorias tbody');
+  select.innerHTML = '';
+  tabela.innerHTML = '';
+  categorias.forEach(cat => {
+    select.innerHTML += `<option value="${cat.id}">${cat.nome}</option>`;
+    tabela.innerHTML += `<tr><td>${cat.nome}</td>
+    <td><button onclick="removerCategoria(${cat.id})">Remover</button></td></tr>`;
+  });
+}
+
+async function carregarProdutos() {
+  const res = await fetch('/api/produtos');
+  const produtos = await res.json();
+  const tabela = document.querySelector('#tabelaProdutos tbody');
+  tabela.innerHTML = '';
+  produtos.forEach(p => {
+    tabela.innerHTML += `<tr><td>${p.nome}</td><td>${p.descricao}</td><td>${p.preco}</td><td>${p.stock}</td><td>${p.categoria?.nome || ''}</td>
+    <td><button onclick="removerProduto(${p.id})">Remover</button></td></tr>`;
+  });
+}
+
+async function adicionarProduto() {
+  const body = {
+    nome: document.getElementById('nomeProduto').value,
+    descricao: document.getElementById('descricaoProduto').value,
+    preco: parseFloat(document.getElementById('precoProduto').value),
+    stock: parseInt(document.getElementById('stockProduto').value),
+    categoria: { id: parseInt(document.getElementById('categoriaSelect').value) }
+  };
+  await fetch('/api/produtos', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  carregarProdutos();
+}
+
+async function removerProduto(id) {
+  await fetch(`/api/produtos/${id}`, { method: 'DELETE' });
+  carregarProdutos();
+}
+
+async function adicionarCategoria() {
+  const body = { nome: document.getElementById('nomeCategoria').value };
+  await fetch('/api/categorias', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  carregarCategorias();
+}
+
+async function removerCategoria(id) {
+  await fetch(`/api/categorias/${id}`, { method: 'DELETE' });
+  carregarCategorias();
+}
+
+carregarCategorias();
+carregarProdutos();
+</script>
+</body>
+</html>
